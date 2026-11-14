@@ -45,10 +45,35 @@ const DIETS: { value: Diet; label: string }[] = [
   { value: "glutensiz", label: "Glutensiz" },
 ];
 
-const EXAMPLE = `Sabah: 2 yumurta omlet, 1 dilim tam buğday ekmek, 1 bardak sade çay
+const EXAMPLES: Array<{ label: string; log: string; goal: Goal }> = [
+  {
+    label: "Dengeli · sağlıklı",
+    goal: "saglikli",
+    log: `Sabah: 2 yumurta omlet, 1 dilim tam buğday ekmek, 1 bardak sade çay
 Ara: 1 orta elma, 10 adet badem
 Öğle: 1 kase mercimek çorbası, tavuklu bulgur pilavı (1 porsiyon), 1 bardak ayran
-Akşam: Ton balıklı salata, 2 dilim ekmek, 1 su bardağı su`;
+Akşam: Ton balıklı salata, 2 dilim ekmek, 1 su bardağı su`,
+  },
+  {
+    label: "Zayıflama hedefli",
+    goal: "zayiflama",
+    log: `Sabah: 1 bardak lor, 5 zeytin, 1 domates, 1 salatalık, yeşilçay
+Ara: 1 şeftali
+Öğle: Izgara tavuk göğsü (150 g), bol yeşil salata (zeytinyağı)
+Akşam: Fırında somon (120 g), buharda brokoli, 2 kaşık kinoa
+Ara: 1 dilim kavun`,
+  },
+  {
+    label: "Kas kazanımı",
+    goal: "kas",
+    log: `Sabah: 4 yumurta beyazı + 2 tam yumurta, 80 g yulaf, 1 muz, 30 g ceviz
+Ara: 1 scoop whey + 1 muz smoothie
+Öğle: 200 g tavuk göğsü, 150 g pirinç, salata
+Antrenman sonrası: 1 scoop whey + 2 kaşık fıstık ezmesi
+Akşam: 200 g somon, tatlı patates, bol salata
+Gece: 200 g süzme yoğurt`,
+  },
+];
 
 const BTN_PRIMARY =
   "inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-navy px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-navy/90 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-turquoise focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-brand-turquoise dark:text-brand-navy";
@@ -190,14 +215,20 @@ export function DiyetKocuApp() {
                   </>
                 )}
               </button>
-              <button
-                type="button"
-                onClick={() => setDailyLog(EXAMPLE)}
-                disabled={loading}
-                className={BTN_OUTLINE}
-              >
-                Örnek doldur
-              </button>
+              {EXAMPLES.map((ex) => (
+                <button
+                  key={ex.label}
+                  type="button"
+                  onClick={() => {
+                    setDailyLog(ex.log);
+                    setGoal(ex.goal);
+                  }}
+                  disabled={loading}
+                  className={BTN_OUTLINE}
+                >
+                  {ex.label}
+                </button>
+              ))}
             </div>
 
             <p className={cn("text-[11px]", MUTED_TEXT)}>
