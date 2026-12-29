@@ -75,6 +75,11 @@ Gece: 200 g süzme yoğurt`,
   },
 ];
 
+const SERVER_ERROR =
+  "Sunucu yanıt veremedi (zaman aşımı olabilir). Lütfen tekrar dene.";
+
+const MAX_LOG_LENGTH = 4000;
+
 const BTN_PRIMARY =
   "inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-navy px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-navy/90 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-turquoise focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-brand-turquoise dark:text-brand-navy";
 
@@ -110,14 +115,15 @@ export function DiyetKocuApp() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dailyLog, goal, dietType, allergies }),
       });
-      const data = await r.json();
-      if (!r.ok) setError(data.error ?? "Bilinmeyen hata.");
+      // Timeouts and platform errors come back as HTML, not JSON.
+      const data = await r.json().catch(() => null);
+      if (!r.ok || !data) setError(data?.error ?? SERVER_ERROR);
       else {
         setResult(data as PlanResult);
         setActiveDay(0);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Ağ hatası.");
+    } catch {
+      setError("Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.");
     } finally {
       setLoading(false);
     }
@@ -126,7 +132,7 @@ export function DiyetKocuApp() {
   return (
     <div className="grid gap-6 lg:grid-cols-5">
       {/* Input column */}
-      <div className="space-y-4 lg:col-span-2">
+      <div className="min-w-0 space-y-4 lg:col-span-2">
         <div className={CARD}>
           <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -190,6 +196,7 @@ export function DiyetKocuApp() {
               <input
                 type="text"
                 value={allergies}
+                maxLength={500}
                 onChange={(e) => setAllergies(e.target.value)}
                 placeholder="örn: fıstık, deniz ürünü, laktoz"
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
@@ -200,7 +207,11 @@ export function DiyetKocuApp() {
               <button
                 type="button"
                 onClick={run}
-                disabled={loading || dailyLog.trim().length < 10}
+                disabled={
+                  loading ||
+                  dailyLog.trim().length < 10 ||
+                  dailyLog.length > MAX_LOG_LENGTH
+                }
                 className={BTN_PRIMARY}
               >
                 {loading ? (
@@ -231,8 +242,17 @@ export function DiyetKocuApp() {
               ))}
             </div>
 
-            <p className={cn("text-[11px]", MUTED_TEXT)}>
-              Saatte 15 plan sınırı. Metin maksimum 4.000 karakter.
+            <p
+              className={cn(
+                "text-[11px]",
+                dailyLog.length > MAX_LOG_LENGTH
+                  ? "font-semibold text-red-600 dark:text-red-400"
+                  : MUTED_TEXT,
+              )}
+            >
+              Saatte 15 plan sınırı. Metin: {dailyLog.length.toLocaleString("tr-TR")} /{" "}
+              {MAX_LOG_LENGTH.toLocaleString("tr-TR")} karakter.
+              {dailyLog.length > MAX_LOG_LENGTH ? " Lütfen metni kısalt." : ""}
             </p>
           </div>
         </div>
@@ -244,7 +264,7 @@ export function DiyetKocuApp() {
       </div>
 
       {/* Output column */}
-      <div className="space-y-4 lg:col-span-3">
+      <div className="min-w-0 space-y-4 lg:col-span-3">
         {error ? (
           <div
             role="alert"
